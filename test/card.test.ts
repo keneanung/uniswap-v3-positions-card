@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { UniswapV3PositionsCard } from "../src/card";
 import type { CardConfig } from "../src/types";
-import { hass, positionStates } from "./fixtures";
+import { entity, hass, positionStates } from "./fixtures";
 
 const config: CardConfig = {
   type: "custom:uniswap-v3-positions-card",
@@ -42,6 +42,30 @@ describe("card rendering", () => {
     expect(text).toContain("ARBX / MOON");
     expect(text).toContain("NFT #42");
     expect(text).toContain("1.234568 ARBX");
+  });
+
+  it("renders configured wallet fiat aggregates with their currency", async () => {
+    const states = {
+      ...positionStates("42"),
+      "sensor.wallet_value": entity(
+        "sensor.wallet_value",
+        "total_position_value",
+        "1234.5",
+        undefined,
+        { unit_of_measurement: "EUR" },
+      ),
+      "sensor.wallet_fees": entity(
+        "sensor.wallet_fees",
+        "total_unclaimed_fees_value",
+        "7.25",
+        undefined,
+        { unit_of_measurement: "EUR" },
+      ),
+    };
+    const card = await renderCard(states);
+    const text = card.shadowRoot?.textContent ?? "";
+    expect(text).toContain("1,234.5 EUR");
+    expect(text).toContain("7.25 EUR");
   });
 
   it.each([

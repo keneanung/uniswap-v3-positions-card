@@ -2,10 +2,10 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 
 import { classifyArchive, parseDuration } from "./archive";
 import { discoverEntities, metric, metricAvailable } from "./discovery";
-import { displayPrices, formatState } from "./format";
+import { displayPrices, formatEntity, formatState } from "./format";
 import { localize, type MessageKey } from "./i18n";
 import { sortPositions } from "./sort";
-import type { CardConfig, HomeAssistantLike, PositionGroup } from "./types";
+import type { CardConfig, HassEntity, HomeAssistantLike, PositionGroup } from "./types";
 
 const DEFAULT_CONFIG: Required<
   Pick<
@@ -137,7 +137,7 @@ export class UniswapV3PositionsCard extends LitElement {
   }
 
   private _renderHeader(
-    aggregates: Map<string, { state: string }>,
+    aggregates: Map<string, HassEntity>,
     positions: PositionGroup[],
   ): TemplateResult {
     const t = (key: MessageKey) => localize(this.hass?.language, key);
@@ -152,6 +152,9 @@ export class UniswapV3PositionsCard extends LitElement {
         item.rangeState === "above_range" ||
         !metricAvailable(metric(item, "data_age")),
     ).length;
+    const unavailable = t("unavailable");
+    const totalValue = aggregates.get("total_position_value");
+    const feeValue = aggregates.get("total_unclaimed_fees_value");
     return html`<header class="summary">
       <div>
         <div class="eyebrow">Uniswap v3</div>
@@ -169,6 +172,20 @@ export class UniswapV3PositionsCard extends LitElement {
           >
           ${t("attention")}</span
         >
+        ${metricAvailable(totalValue)
+          ? html`<span
+              ><strong>${formatEntity(totalValue, unavailable)}</strong> ${t(
+                "position_value",
+              )}</span
+            >`
+          : nothing}
+        ${metricAvailable(feeValue)
+          ? html`<span
+              ><strong>${formatEntity(feeValue, unavailable)}</strong> ${t(
+                "unclaimed_fees",
+              )}</span
+            >`
+          : nothing}
       </div>
     </header>`;
   }

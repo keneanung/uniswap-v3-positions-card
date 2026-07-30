@@ -101,8 +101,10 @@ border style accompany color. Theme variables supply light and dark mode colors.
 
 - **No positions:** verify integration metadata; select `config_entry_id` when
   multiple wallets exist.
-- **Unavailable values:** fiat valuation and historical returns remain unavailable
-  until the integration has a defensible provider/baseline.
+- **Unavailable values:** fiat valuation appears when the integration has explicit
+  address-keyed Home Assistant price entities configured. Missing token sources
+  affect only dependent fiat values. Historical returns remain unavailable until
+  the integration has a defensible baseline.
 - **Old frontend after upgrade:** clear the browser cache or reload the resource.
 - **Renamed entity:** renames work through stable attributes; ensure the entity is
   not disabled.

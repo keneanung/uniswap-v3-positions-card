@@ -1,13 +1,11 @@
 import { metric, metricAvailable } from "./discovery";
-import type { PositionGroup, PriceOrientation } from "./types";
+import type { HassEntity, PositionGroup, PriceOrientation } from "./types";
 
-export function formatState(
-  position: PositionGroup,
-  metricId: string,
+export function formatEntity(
+  entity: HassEntity | undefined,
   unavailable: string,
-  maximumFractionDigits = 6,
+  maximumFractionDigits = 2,
 ): string {
-  const entity = metric(position, metricId);
   if (!metricAvailable(entity)) return unavailable;
   const numeric = Number(entity?.state);
   const state = Number.isFinite(numeric)
@@ -17,6 +15,16 @@ export function formatState(
     : String(entity?.state);
   const unit = entity?.attributes.unit_of_measurement;
   return unit ? `${state} ${String(unit)}` : state;
+}
+
+export function formatState(
+  position: PositionGroup,
+  metricId: string,
+  unavailable: string,
+  maximumFractionDigits = 6,
+): string {
+  const entity = metric(position, metricId);
+  return formatEntity(entity, unavailable, maximumFractionDigits);
 }
 
 export interface DisplayPrices {
