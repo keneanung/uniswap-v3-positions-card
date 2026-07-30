@@ -61,6 +61,16 @@ describe("card rendering", () => {
     expect(card.shadowRoot?.querySelector("article")).not.toBeNull();
   });
 
+  it("reverses prices using integration-supplied decimal strings", async () => {
+    const card = await renderCard(positionStates("42"), {
+      price_orientation: "token_0_per_token_1",
+    });
+    const text = card.shadowRoot?.textContent ?? "";
+    expect(text).toContain("0.4 ARBX/MOON");
+    expect(text).toContain("0.25 ARBX/MOON");
+    expect(text).toContain("0.5 ARBX/MOON");
+  });
+
   it("marks stale data using text and an icon, not color alone", async () => {
     const states = positionStates("42");
     for (const state of Object.values(states)) {
@@ -92,4 +102,19 @@ describe("card rendering", () => {
     expect(css).toContain("var(--card-background-color)");
     expect(css).toContain("@media (max-width: 600px)");
   });
+
+  it.each([
+    ["light", "#ffffff", "#111111"],
+    ["dark", "#111111", "#eeeeee"],
+  ])(
+    "renders with %s Home Assistant theme variables",
+    async (_name, cardColor, textColor) => {
+      const card = await renderCard();
+      card.style.setProperty("--card-background-color", cardColor);
+      card.style.setProperty("--primary-text-color", textColor);
+      await card.updateComplete;
+      expect(card.shadowRoot?.querySelector("article")).not.toBeNull();
+      expect(card.style.getPropertyValue("--card-background-color")).toBe(cardColor);
+    },
+  );
 });
