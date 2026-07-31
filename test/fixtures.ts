@@ -41,6 +41,9 @@ export function positionStates(
       range_state: rangeState,
     }),
     entity(`${prefix}_range_state`, "range_state", rangeState, id),
+    entity(`${prefix}_fee_tier`, "fee_tier", "3000", id, {
+      fee_tier: 3000,
+    }),
     entity(`${prefix}_amount_0`, "position_amount_0", "1.2345678", id, {
       unit_of_measurement: "ARBX",
     }),

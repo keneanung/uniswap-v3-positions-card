@@ -20,6 +20,8 @@ new positions do not require YAML changes.
   numbers and timestamps using the Home Assistant language.
 - Uses Home Assistant themes, accessible text/icons/patterns, responsive layouts,
   and English/German labels.
+- Opens Home Assistant's native entity details and history dialog when an
+  entity-backed value is clicked or activated with the keyboard.
 - Sorts by attention, status, value, fees, lifecycle age, or NFT ID.
 - Implements a presentation-only archive without deleting entities or history.
 - Includes a graphical editor and strict YAML validation.
@@ -84,6 +86,11 @@ On each Home Assistant state update, the card finds entities marked
 `integration_domain: uniswap_v3`, applies the configured selector, and groups by
 chain, manager, and position ID. Newly created entities appear automatically.
 Disabled or missing optional entities are ignored safely.
+
+Every entity-backed value targets its own entity. For example, clicking a token's
+unclaimed fee opens that fee sensor, while clicking position value, current price,
+or a boundary opens the corresponding sensor. Values computed only as card
+fallbacks are plain text because no Home Assistant entity exists for them.
 
 ## Archive behavior
 

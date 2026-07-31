@@ -16,6 +16,7 @@ export type MessageKey =
   | "lower_limit"
   | "upper_limit"
   | "current_price"
+  | "fee_tier"
   | "unclaimed_fees"
   | "position_value"
   | "amount"
@@ -45,6 +46,7 @@ const EN: Record<MessageKey, string> = {
   lower_limit: "Lower limit",
   upper_limit: "Upper limit",
   current_price: "Current price",
+  fee_tier: "Fee tier",
   unclaimed_fees: "Unclaimed fees",
   position_value: "Position value",
   amount: "amount",
@@ -75,6 +77,7 @@ const DE: Record<MessageKey, string> = {
   lower_limit: "Untere Grenze",
   upper_limit: "Obere Grenze",
   current_price: "Aktueller Preis",
+  fee_tier: "Gebührenstufe",
   unclaimed_fees: "Nicht abgeholte Gebühren",
   position_value: "Positionswert",
   amount: "Menge",

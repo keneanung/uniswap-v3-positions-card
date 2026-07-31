@@ -117,6 +117,135 @@ describe("card rendering", () => {
     };
     const card = await renderCard(states);
     expect(card.shadowRoot?.textContent).toContain("3.14 %");
+    const action = new Promise<CustomEvent>((resolve) => {
+      card.addEventListener("hass-action", (event) => resolve(event as CustomEvent), {
+        once: true,
+      });
+    });
+
+    (
+      card.shadowRoot?.querySelector(
+        'button[data-entity-id="sensor.position_42_return"]',
+      ) as HTMLButtonElement
+    ).click();
+
+    expect((await action).detail.config.entity).toBe("sensor.position_42_return");
+  });
+
+  it.each([
+    ["sensor.position_42_value", "total position value"],
+    ["sensor.position_42_amount_0", "token 0 amount"],
+    ["sensor.position_42_amount_1", "token 1 amount"],
+    ["sensor.position_42_fee_value", "combined unclaimed fees"],
+    ["sensor.position_42_fee_0", "token 0 unclaimed fees"],
+    ["sensor.position_42_fee_1", "token 1 unclaimed fees"],
+    ["sensor.position_42_current", "current pool price"],
+    ["sensor.position_42_lower", "lower price boundary"],
+    ["sensor.position_42_upper", "upper price boundary"],
+    ["sensor.position_42_lower_distance", "lower boundary distance"],
+    ["sensor.position_42_upper_distance", "upper boundary distance"],
+    ["sensor.position_42_range_state", "range state"],
+    ["sensor.position_42_fee_tier", "fee tier"],
+    ["sensor.position_42_status", "position status"],
+    ["sensor.position_42_updated", "last update"],
+  ])("opens native more-info for %s (%s)", async (entityId) => {
+    const card = await renderCard();
+    const action = new Promise<CustomEvent>((resolve) => {
+      card.addEventListener("hass-action", (event) => resolve(event as CustomEvent), {
+        once: true,
+      });
+    });
+    const button = card.shadowRoot?.querySelector(
+      `button[data-entity-id="${entityId}"]`,
+    ) as HTMLButtonElement;
+
+    expect(button).toBeInstanceOf(HTMLButtonElement);
+    expect(button.type).toBe("button");
+    expect(button.getAttribute("aria-label")).not.toBe("");
+    button.click();
+
+    const event = await action;
+    expect(event.bubbles).toBe(true);
+    expect(event.composed).toBe(true);
+    expect(event.detail).toEqual({
+      config: {
+        entity: entityId,
+        tap_action: { action: "more-info" },
+      },
+      action: "tap",
+    });
+  });
+
+  it("uses a renamed entity ID as the native dialog target", async () => {
+    const states = positionStates("42");
+    const renamed = states["sensor.position_42_fee_0"]!;
+    delete states["sensor.position_42_fee_0"];
+    renamed.entity_id = "sensor.my_renamed_uncollected_arbx_fees";
+    states[renamed.entity_id] = renamed;
+    const card = await renderCard(states);
+    const button = card.shadowRoot?.querySelector(
+      'button[data-entity-id="sensor.my_renamed_uncollected_arbx_fees"]',
+    ) as HTMLButtonElement;
+    const action = new Promise<CustomEvent>((resolve) => {
+      card.addEventListener("hass-action", (event) => resolve(event as CustomEvent), {
+        once: true,
+      });
+    });
+
+    button.click();
+
+    expect((await action).detail.config.entity).toBe(
+      "sensor.my_renamed_uncollected_arbx_fees",
+    );
+  });
+
+  it("opens the exact aggregate entity dialog", async () => {
+    const states = {
+      ...positionStates("42"),
+      "sensor.wallet_total_fees": entity(
+        "sensor.wallet_total_fees",
+        "total_unclaimed_fees_value",
+        "7.25",
+        undefined,
+        { unit_of_measurement: "EUR" },
+      ),
+    };
+    const card = await renderCard(states);
+    const button = card.shadowRoot?.querySelector(
+      'button[data-entity-id="sensor.wallet_total_fees"]',
+    ) as HTMLButtonElement;
+    const action = new Promise<CustomEvent>((resolve) => {
+      card.addEventListener("hass-action", (event) => resolve(event as CustomEvent), {
+        once: true,
+      });
+    });
+
+    button.click();
+
+    expect((await action).detail.config.entity).toBe("sensor.wallet_total_fees");
+  });
+
+  it("does not render a dead action when current price is missing", async () => {
+    const states = positionStates("42");
+    delete states["sensor.position_42_current"];
+    const card = await renderCard(states);
+
+    expect(card.shadowRoot?.querySelector("button.range-track")).toBeNull();
+    expect(
+      card.shadowRoot?.querySelector('div.range-track[role="img"]'),
+    ).not.toBeNull();
+  });
+
+  it("keeps derived aggregate fallbacks non-interactive", async () => {
+    const card = await renderCard();
+    expect(
+      card.shadowRoot?.querySelector(
+        '.summary-metrics button[data-entity-id="active_position_count"]',
+      ),
+    ).toBeNull();
+    expect(card.shadowRoot?.querySelectorAll(".summary-metrics button")).toHaveLength(
+      0,
+    );
   });
 
   it("reverses prices using integration-supplied decimal strings", async () => {

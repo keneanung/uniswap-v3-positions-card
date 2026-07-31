@@ -141,10 +141,6 @@ export class UniswapV3PositionsCard extends LitElement {
     positions: PositionGroup[],
   ): TemplateResult {
     const t = (key: MessageKey) => localize(this.hass?.language, key);
-    const state = (id: string, fallback: string) => {
-      const value = aggregates.get(id)?.state;
-      return value && value !== "unavailable" ? value : fallback;
-    };
     const active = positions.filter((item) => item.status === "active").length;
     const attention = positions.filter(
       (item) =>
@@ -155,6 +151,8 @@ export class UniswapV3PositionsCard extends LitElement {
     const unavailable = t("unavailable");
     const totalValue = aggregates.get("total_position_value");
     const feeValue = aggregates.get("total_unclaimed_fees_value");
+    const activeEntity = aggregates.get("active_position_count");
+    const attentionEntity = aggregates.get("positions_needing_attention_count");
     const locale = this.hass?.language;
     return html`<header class="summary">
       <div>
@@ -162,30 +160,33 @@ export class UniswapV3PositionsCard extends LitElement {
         <h2>${t("positions")}</h2>
       </div>
       <div class="summary-metrics">
-        <span
-          ><strong>${state("active_position_count", String(active))}</strong> ${t(
-            "active",
-          )}</span
-        >
-        <span
-          ><strong
-            >${state("positions_needing_attention_count", String(attention))}</strong
-          >
-          ${t("attention")}</span
-        >
+        ${this._renderSummaryMetric(
+          activeEntity,
+          t("active"),
+          metricAvailable(activeEntity)
+            ? (activeEntity?.state ?? String(active))
+            : String(active),
+        )}
+        ${this._renderSummaryMetric(
+          attentionEntity,
+          t("attention"),
+          metricAvailable(attentionEntity)
+            ? (attentionEntity?.state ?? String(attention))
+            : String(attention),
+        )}
         ${metricAvailable(totalValue)
-          ? html`<span
-              ><strong>${formatEntity(totalValue, unavailable, 2, locale)}</strong> ${t(
-                "position_value",
-              )}</span
-            >`
+          ? this._renderSummaryMetric(
+              totalValue,
+              t("position_value"),
+              formatEntity(totalValue, unavailable, 2, locale),
+            )
           : nothing}
         ${metricAvailable(feeValue)
-          ? html`<span
-              ><strong>${formatEntity(feeValue, unavailable, 2, locale)}</strong> ${t(
-                "unclaimed_fees",
-              )}</span
-            >`
+          ? this._renderSummaryMetric(
+              feeValue,
+              t("unclaimed_fees"),
+              formatEntity(feeValue, unavailable, 2, locale),
+            )
           : nothing}
       </div>
     </header>`;
@@ -233,101 +234,93 @@ export class UniswapV3PositionsCard extends LitElement {
       <div class="position-heading">
         <div>
           <div class="pair">${token0} / ${token1}</div>
-          <div class="meta">NFT #${position.positionId} · ${fee}</div>
+          <div class="meta">
+            NFT #${position.positionId} ·
+            ${this._renderInlineEntityAction(
+              metric(position, "fee_tier"),
+              fee,
+              `${t("fee_tier")}: ${fee}`,
+            )}
+          </div>
         </div>
         <div class="badges">
           ${archived
             ? html`<span class="badge neutral">${t("archived")}</span>`
             : nothing}
-          <span class="badge status">${statusLabel}</span>
+          ${this._renderInlineEntityAction(
+            metric(position, "status"),
+            statusLabel,
+            statusLabel,
+            "badge status",
+          )}
         </div>
       </div>
 
       <div class="headline-metrics">
-        <div>
-          <span>${t("position_value")}</span>
-          <strong>${value}</strong>
-        </div>
-        <div>
-          <span>${token0} ${t("amount")}</span>
-          <strong
-            >${formatState(
-              position,
-              "position_amount_0",
-              unavailable,
-              6,
-              locale,
-            )}</strong
-          >
-        </div>
-        <div>
-          <span>${token1} ${t("amount")}</span>
-          <strong
-            >${formatState(
-              position,
-              "position_amount_1",
-              unavailable,
-              6,
-              locale,
-            )}</strong
-          >
-        </div>
+        ${this._renderMetricAction(
+          metric(position, "total_position_value"),
+          t("position_value"),
+          value,
+        )}
+        ${this._renderMetricAction(
+          metric(position, "position_amount_0"),
+          `${token0} ${t("amount")}`,
+          formatState(position, "position_amount_0", unavailable, 6, locale),
+        )}
+        ${this._renderMetricAction(
+          metric(position, "position_amount_1"),
+          `${token1} ${t("amount")}`,
+          formatState(position, "position_amount_1", unavailable, 6, locale),
+        )}
       </div>
 
-      ${this._renderRange(rangeLabel, location, prices)}
+      ${this._renderRange(position, rangeLabel, location, prices)}
 
       <div class="details">
         ${metricAvailable(feeValueEntity)
-          ? html`<div class="fee-total">
-              <span>${t("unclaimed_fees")}</span>
-              <strong>${feeValue}</strong>
-            </div>`
+          ? this._renderMetricAction(
+              feeValueEntity,
+              t("unclaimed_fees"),
+              feeValue,
+              "fee-total",
+            )
           : nothing}
-        <div>
-          <span>${t("unclaimed_fees")} · ${token0}</span>
-          <strong
-            >${formatState(
-              position,
-              "unclaimed_fee_amount_0",
-              unavailable,
-              6,
-              locale,
-            )}</strong
-          >
-        </div>
-        <div>
-          <span>${t("unclaimed_fees")} · ${token1}</span>
-          <strong
-            >${formatState(
-              position,
-              "unclaimed_fee_amount_1",
-              unavailable,
-              6,
-              locale,
-            )}</strong
-          >
-        </div>
-        <div>
-          <span>${t("return_vs_holding")}</span>
-          <strong>${returnVsHold}</strong>
-        </div>
+        ${this._renderMetricAction(
+          metric(position, "unclaimed_fee_amount_0"),
+          `${t("unclaimed_fees")} · ${token0}`,
+          formatState(position, "unclaimed_fee_amount_0", unavailable, 6, locale),
+        )}
+        ${this._renderMetricAction(
+          metric(position, "unclaimed_fee_amount_1"),
+          `${t("unclaimed_fees")} · ${token1}`,
+          formatState(position, "unclaimed_fee_amount_1", unavailable, 6, locale),
+        )}
+        ${this._renderMetricAction(
+          metric(position, "return_vs_passive_holding"),
+          t("return_vs_holding"),
+          returnVsHold,
+        )}
       </div>
 
       <footer>
-        <span class=${freshness.stale ? "freshness stale" : "freshness"}>
-          <ha-icon
-            icon=${freshness.stale
-              ? "mdi:clock-alert-outline"
-              : "mdi:check-circle-outline"}
-          >
-          </ha-icon>
-          ${freshness.stale ? t("stale") : t("last_updated")}: ${freshness.label}
-        </span>
+        ${this._renderInlineEntityAction(
+          metric(position, "last_successful_update") ?? metric(position, "data_age"),
+          html`<ha-icon
+              icon=${freshness.stale
+                ? "mdi:clock-alert-outline"
+                : "mdi:check-circle-outline"}
+            >
+            </ha-icon>
+            ${freshness.stale ? t("stale") : t("last_updated")}: ${freshness.label}`,
+          `${freshness.stale ? t("stale") : t("last_updated")}: ${freshness.label}`,
+          freshness.stale ? "freshness stale" : "freshness",
+        )}
       </footer>
     </article>`;
   }
 
   private _renderRange(
+    position: PositionGroup,
     rangeLabel: string,
     location: number,
     prices: ReturnType<typeof displayPrices>,
@@ -345,46 +338,145 @@ export class UniswapV3PositionsCard extends LitElement {
     const upperDistance = prices
       ? this._boundaryDistance(prices.upper, prices.current)
       : undefined;
+    const currentPriceEntity = metric(position, "current_pool_price");
+    const rangeTrack = html`<div class="range-fill"></div>
+      <div
+        class="current-marker"
+        style="left: ${location}%"
+        title="${t("current_price")}: ${current}"
+      >
+        <ha-icon icon="mdi:map-marker"></ha-icon>
+      </div>`;
     return html`<section class="range" aria-label=${rangeLabel}>
       <div class="range-labels">
-        <span>${t("lower_limit")}<strong>${lower}</strong></span>
-        <span class="range-state">${rangeLabel}</span>
-        <span>${t("upper_limit")}<strong>${upper}</strong></span>
+        ${this._renderMetricAction(
+          metric(position, "lower_price_boundary"),
+          t("lower_limit"),
+          lower,
+          "range-boundary",
+        )}
+        ${this._renderInlineEntityAction(
+          metric(position, "range_state"),
+          rangeLabel,
+          rangeLabel,
+          "range-state",
+        )}
+        ${this._renderMetricAction(
+          metric(position, "upper_price_boundary"),
+          t("upper_limit"),
+          upper,
+          "range-boundary upper",
+        )}
       </div>
-      <div
-        class="range-track"
-        role="img"
-        aria-label="${rangeLabel}; ${t("current_price")} ${current}"
-      >
-        <div class="range-fill"></div>
-        <div
-          class="current-marker"
-          style="left: ${location}%"
-          title="${t("current_price")}: ${current}"
-        >
-          <ha-icon icon="mdi:map-marker"></ha-icon>
-        </div>
-      </div>
+      ${currentPriceEntity
+        ? html`<button
+            class="range-track entity-action"
+            type="button"
+            data-entity-id=${currentPriceEntity.entity_id}
+            aria-label="${rangeLabel}; ${t("current_price")} ${current}"
+            @click=${() => this._openMoreInfo(currentPriceEntity)}
+          >
+            ${rangeTrack}
+          </button>`
+        : html`<div
+            class="range-track"
+            role="img"
+            aria-label="${rangeLabel}; ${t("current_price")} ${current}"
+          >
+            ${rangeTrack}
+          </div>`}
       <div class="range-secondary">
-        <span>
-          ${t("lower_limit")}:
-          <strong
-            >${lowerDistance
-              ? `${lowerDistance.percentage} ${t(lowerDistance.direction)}`
-              : unavailable}</strong
-          >
-        </span>
-        <strong>${t("current_price")}: ${current}</strong>
-        <span>
-          ${t("upper_limit")}:
-          <strong
-            >${upperDistance
-              ? `${upperDistance.percentage} ${t(upperDistance.direction)}`
-              : unavailable}</strong
-          >
-        </span>
+        ${this._renderMetricAction(
+          metric(position, "distance_to_lower_boundary"),
+          `${t("lower_limit")}:`,
+          lowerDistance
+            ? `${lowerDistance.percentage} ${t(lowerDistance.direction)}`
+            : unavailable,
+          "range-distance",
+        )}
+        ${this._renderInlineEntityAction(
+          currentPriceEntity,
+          `${t("current_price")}: ${current}`,
+          `${t("current_price")}: ${current}`,
+          "range-current",
+        )}
+        ${this._renderMetricAction(
+          metric(position, "distance_to_upper_boundary"),
+          `${t("upper_limit")}:`,
+          upperDistance
+            ? `${upperDistance.percentage} ${t(upperDistance.direction)}`
+            : unavailable,
+          "range-distance upper",
+        )}
       </div>
     </section>`;
+  }
+
+  private _renderSummaryMetric(
+    entity: HassEntity | undefined,
+    label: string,
+    value: string,
+  ): TemplateResult {
+    const content = html`<strong>${value}</strong> ${label}`;
+    return entity
+      ? this._renderInlineEntityAction(entity, content, `${label}: ${value}`)
+      : html`<span>${content}</span>`;
+  }
+
+  private _renderMetricAction(
+    entity: HassEntity | undefined,
+    label: string,
+    value: string,
+    className = "",
+  ): TemplateResult {
+    const content = html`<span>${label}</span><strong>${value}</strong>`;
+    return entity
+      ? html`<button
+          class="entity-action metric-action ${className}"
+          type="button"
+          data-entity-id=${entity.entity_id}
+          aria-label="${label}: ${value}"
+          @click=${() => this._openMoreInfo(entity)}
+        >
+          ${content}
+        </button>`
+      : html`<div class=${className}>${content}</div>`;
+  }
+
+  private _renderInlineEntityAction(
+    entity: HassEntity | undefined,
+    content: unknown,
+    label: string,
+    className = "",
+  ): TemplateResult {
+    return entity
+      ? html`<button
+          class="entity-action ${className}"
+          type="button"
+          data-entity-id=${entity.entity_id}
+          aria-label=${label}
+          @click=${() => this._openMoreInfo(entity)}
+        >
+          ${content}
+        </button>`
+      : html`<span class=${className}>${content}</span>`;
+  }
+
+  private _openMoreInfo(entity: HassEntity | undefined): void {
+    if (!entity) return;
+    this.dispatchEvent(
+      new CustomEvent("hass-action", {
+        bubbles: true,
+        composed: true,
+        detail: {
+          config: {
+            entity: entity.entity_id,
+            tap_action: { action: "more-info" },
+          },
+          action: "tap",
+        },
+      }),
+    );
   }
 
   private _rangeLocation(position: PositionGroup): number {
@@ -522,6 +614,30 @@ export class UniswapV3PositionsCard extends LitElement {
       display: grid;
       text-align: right;
     }
+    .entity-action {
+      appearance: none;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      text-align: inherit;
+      cursor: pointer;
+    }
+    .entity-action:hover {
+      color: var(--primary-color);
+    }
+    .entity-action:focus-visible {
+      border-radius: 4px;
+      outline: 2px solid var(--primary-color);
+      outline-offset: 3px;
+    }
+    .summary-metrics .entity-action {
+      display: grid;
+      text-align: right;
+    }
     .summary-metrics strong {
       color: var(--primary-text-color);
       font-size: 1rem;
@@ -598,7 +714,9 @@ export class UniswapV3PositionsCard extends LitElement {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .headline-metrics > div,
-    .details > div {
+    .headline-metrics > button,
+    .details > div,
+    .details > button {
       min-width: 0;
       display: grid;
       gap: 3px;
@@ -626,11 +744,11 @@ export class UniswapV3PositionsCard extends LitElement {
     .range {
       margin-top: 18px;
     }
-    .range-labels span {
+    .range-labels .range-boundary {
       display: grid;
       gap: 2px;
     }
-    .range-labels span:last-child {
+    .range-labels .upper {
       text-align: right;
     }
     .range-labels strong {
@@ -645,6 +763,9 @@ export class UniswapV3PositionsCard extends LitElement {
     }
     .range-track {
       position: relative;
+      display: block;
+      box-sizing: border-box;
+      width: calc(100% - 14px);
       height: 10px;
       margin: 12px 7px 9px;
       border: 1px solid var(--divider-color);
@@ -681,20 +802,21 @@ export class UniswapV3PositionsCard extends LitElement {
       align-items: flex-start;
       font-size: 0.65rem;
     }
-    .range-secondary span:last-child {
+    .range-secondary .upper {
       text-align: right;
     }
-    .range-secondary span {
+    .range-secondary .range-distance {
       display: grid;
       gap: 2px;
     }
-    .range-secondary span strong {
+    .range-secondary .range-distance strong {
       color: var(--primary-text-color);
       font-size: 0.67rem;
     }
-    .range-secondary strong {
+    .range-secondary .range-current {
       color: var(--primary-text-color);
       font-size: 0.68rem;
+      font-weight: 700;
       text-align: center;
     }
     footer {
@@ -773,7 +895,8 @@ export class UniswapV3PositionsCard extends LitElement {
         gap: 12px 18px;
         margin-top: 14px;
       }
-      .summary-metrics span {
+      .summary-metrics span,
+      .summary-metrics .entity-action {
         text-align: left;
       }
       .positions {
@@ -789,7 +912,7 @@ export class UniswapV3PositionsCard extends LitElement {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .headline-metrics > div:first-child {
+      .headline-metrics > :first-child {
         grid-column: 1 / -1;
       }
       .details .fee-total {
