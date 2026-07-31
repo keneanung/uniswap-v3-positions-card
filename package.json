@@ -1,6 +1,6 @@
 {
   "name": "uniswap-v3-positions-card",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Dynamic Home Assistant card for generic Uniswap v3 positions",
   "type": "module",
   "main": "dist/uniswap-v3-positions-card.js",

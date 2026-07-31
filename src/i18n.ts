@@ -18,6 +18,10 @@ export type MessageKey =
   | "current_price"
   | "unclaimed_fees"
   | "position_value"
+  | "amount"
+  | "return_vs_holding"
+  | "below_current_price"
+  | "above_current_price"
   | "no_positions"
   | "positions"
   | "attention"
@@ -43,6 +47,10 @@ const EN: Record<MessageKey, string> = {
   current_price: "Current price",
   unclaimed_fees: "Unclaimed fees",
   position_value: "Position value",
+  amount: "amount",
+  return_vs_holding: "Return versus holding",
+  below_current_price: "below current price",
+  above_current_price: "above current price",
   no_positions: "No positions discovered",
   positions: "Positions",
   attention: "Need attention",
@@ -69,6 +77,10 @@ const DE: Record<MessageKey, string> = {
   current_price: "Aktueller Preis",
   unclaimed_fees: "Nicht abgeholte Gebühren",
   position_value: "Positionswert",
+  amount: "Menge",
+  return_vs_holding: "Rendite gegenüber Halten",
+  below_current_price: "unter dem aktuellen Preis",
+  above_current_price: "über dem aktuellen Preis",
   no_positions: "Keine Positionen gefunden",
   positions: "Positionen",
   attention: "Benötigen Aufmerksamkeit",

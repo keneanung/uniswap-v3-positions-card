@@ -47,6 +47,18 @@ export function positionStates(
     entity(`${prefix}_amount_1`, "position_amount_1", "9.87654321", id, {
       unit_of_measurement: "MOON",
     }),
+    entity(`${prefix}_value`, "total_position_value", "123.45", id, {
+      unit_of_measurement: "EUR",
+    }),
+    entity(`${prefix}_fee_0`, "unclaimed_fee_amount_0", "0.0012", id, {
+      unit_of_measurement: "ARBX",
+    }),
+    entity(`${prefix}_fee_1`, "unclaimed_fee_amount_1", "0.34", id, {
+      unit_of_measurement: "MOON",
+    }),
+    entity(`${prefix}_fee_value`, "total_unclaimed_fee_value", "4.56", id, {
+      unit_of_measurement: "EUR",
+    }),
     entity(`${prefix}_current`, "current_pool_price", "2.5", id, {
       unit_of_measurement: "MOON/ARBX",
       reverse_value: "0.4",

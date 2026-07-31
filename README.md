@@ -16,6 +16,8 @@ new positions do not require YAML changes.
 - Renders arbitrary token symbols and decimals without ETH/stablecoin assumptions.
 - Shows composition, fees, explicit price orientation, range location,
   below/in/above-range text, boundary distances, and freshness.
+- Uses token symbols in amount labels, prioritizes combined fiat fees, and formats
+  numbers and timestamps using the Home Assistant language.
 - Uses Home Assistant themes, accessible text/icons/patterns, responsive layouts,
   and English/German labels.
 - Sorts by attention, status, value, fees, lifecycle age, or NFT ID.
@@ -95,7 +97,9 @@ retained archive item. No entity, registry record, or Recorder history is change
 
 The range marker clamps visually at an edge for out-of-range values while
 preserving explicit `below range` or `above range` text. Pattern, icon, label, and
-border style accompany color. Theme variables supply light and dark mode colors.
+border style accompany color. Boundary percentages use current price as their
+denominator and explicitly say whether each boundary is above or below it. Theme
+variables supply light and dark mode colors.
 
 ## Troubleshooting
 
@@ -103,8 +107,8 @@ border style accompany color. Theme variables supply light and dark mode colors.
   multiple wallets exist.
 - **Unavailable values:** fiat valuation appears when the integration has explicit
   address-keyed Home Assistant price entities configured. Missing token sources
-  affect only dependent fiat values. Historical returns remain unavailable until
-  the integration has a defensible baseline.
+  affect only dependent fiat values. Return versus holding appears only while the
+  integration has a complete supported baseline and event scan.
 - **Old frontend after upgrade:** clear the browser cache or reload the resource.
 - **Renamed entity:** renames work through stable attributes; ensure the entity is
   not disabled.

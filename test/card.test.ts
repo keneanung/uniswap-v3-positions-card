@@ -41,7 +41,17 @@ describe("card rendering", () => {
     const text = card.shadowRoot?.textContent ?? "";
     expect(text).toContain("ARBX / MOON");
     expect(text).toContain("NFT #42");
+    expect(text).toContain("ARBX amount");
+    expect(text).toContain("MOON amount");
     expect(text).toContain("1.234568 ARBX");
+  });
+
+  it("prominently renders combined fiat fees with token fee amounts", async () => {
+    const card = await renderCard();
+    const total = card.shadowRoot?.querySelector(".fee-total");
+    expect(total?.textContent).toContain("4.56 EUR");
+    expect(card.shadowRoot?.textContent).toContain("0.0012 ARBX");
+    expect(card.shadowRoot?.textContent).toContain("0.34 MOON");
   });
 
   it("renders configured wallet fiat aggregates with their currency", async () => {
@@ -79,10 +89,34 @@ describe("card rendering", () => {
     expect(card.shadowRoot?.textContent).toContain(label);
   });
 
+  it("describes boundary distance relative to current price", async () => {
+    const card = await renderCard();
+    const text = card.shadowRoot?.querySelector(".range-secondary")?.textContent ?? "";
+    expect(text).toContain("Lower limit:");
+    expect(text).toContain("20% below current price");
+    expect(text).toContain("Upper limit:");
+    expect(text).toContain("60% above current price");
+  });
+
   it("renders unavailable optional data without breaking", async () => {
     const card = await renderCard();
     expect(card.shadowRoot?.textContent).toContain("Unavailable");
     expect(card.shadowRoot?.querySelector("article")).not.toBeNull();
+  });
+
+  it("renders return versus holding when the integration makes it available", async () => {
+    const states = {
+      ...positionStates("42"),
+      "sensor.position_42_return": entity(
+        "sensor.position_42_return",
+        "return_vs_passive_holding",
+        "3.14159",
+        "42",
+        { unit_of_measurement: "%" },
+      ),
+    };
+    const card = await renderCard(states);
+    expect(card.shadowRoot?.textContent).toContain("3.14 %");
   });
 
   it("reverses prices using integration-supplied decimal strings", async () => {
@@ -125,6 +159,17 @@ describe("card rendering", () => {
     expect(css).toContain("var(--primary-text-color)");
     expect(css).toContain("var(--card-background-color)");
     expect(css).toContain("@media (max-width: 600px)");
+    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  });
+
+  it("formats dates and numbers using the Home Assistant language", async () => {
+    const states = positionStates("42");
+    const card = await renderCard(states);
+    card.hass = { ...hass(states), language: "de" };
+    await card.updateComplete;
+    const text = card.shadowRoot?.textContent ?? "";
+    expect(text).toContain("1,234568 ARBX");
+    expect(text).toContain("29.07.26");
   });
 
   it.each([

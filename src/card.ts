@@ -155,6 +155,7 @@ export class UniswapV3PositionsCard extends LitElement {
     const unavailable = t("unavailable");
     const totalValue = aggregates.get("total_position_value");
     const feeValue = aggregates.get("total_unclaimed_fees_value");
+    const locale = this.hass?.language;
     return html`<header class="summary">
       <div>
         <div class="eyebrow">Uniswap v3</div>
@@ -174,14 +175,14 @@ export class UniswapV3PositionsCard extends LitElement {
         >
         ${metricAvailable(totalValue)
           ? html`<span
-              ><strong>${formatEntity(totalValue, unavailable)}</strong> ${t(
+              ><strong>${formatEntity(totalValue, unavailable, 2, locale)}</strong> ${t(
                 "position_value",
               )}</span
             >`
           : nothing}
         ${metricAvailable(feeValue)
           ? html`<span
-              ><strong>${formatEntity(feeValue, unavailable)}</strong> ${t(
+              ><strong>${formatEntity(feeValue, unavailable, 2, locale)}</strong> ${t(
                 "unclaimed_fees",
               )}</span
             >`
@@ -195,9 +196,10 @@ export class UniswapV3PositionsCard extends LitElement {
     const unavailable = t("unavailable");
     const token0 = String(position.attributes.token_0_symbol ?? "Token 0");
     const token1 = String(position.attributes.token_1_symbol ?? "Token 1");
+    const locale = this.hass?.language;
     const feeTier = Number(position.attributes.fee_tier);
     const fee = Number.isFinite(feeTier)
-      ? `${new Intl.NumberFormat(undefined, {
+      ? `${new Intl.NumberFormat(locale, {
           maximumFractionDigits: 4,
         }).format(feeTier / 10_000)}%`
       : unavailable;
@@ -206,12 +208,21 @@ export class UniswapV3PositionsCard extends LitElement {
     const location = this._rangeLocation(position);
     const freshness = this._freshness(position);
     const prices = displayPrices(position, this._config?.price_orientation);
-    const value = formatState(position, "total_position_value", unavailable, 2);
+    const value = formatState(position, "total_position_value", unavailable, 2, locale);
+    const feeValueEntity = metric(position, "total_unclaimed_fee_value");
+    const feeValue = formatState(
+      position,
+      "total_unclaimed_fee_value",
+      unavailable,
+      2,
+      locale,
+    );
     const returnVsHold = formatState(
       position,
       "return_vs_passive_holding",
       unavailable,
       2,
+      locale,
     );
 
     return html`<article
@@ -238,32 +249,66 @@ export class UniswapV3PositionsCard extends LitElement {
           <strong>${value}</strong>
         </div>
         <div>
-          <span>Token 0</span>
-          <strong>${formatState(position, "position_amount_0", unavailable)}</strong>
+          <span>${token0} ${t("amount")}</span>
+          <strong
+            >${formatState(
+              position,
+              "position_amount_0",
+              unavailable,
+              6,
+              locale,
+            )}</strong
+          >
         </div>
         <div>
-          <span>Token 1</span>
-          <strong>${formatState(position, "position_amount_1", unavailable)}</strong>
+          <span>${token1} ${t("amount")}</span>
+          <strong
+            >${formatState(
+              position,
+              "position_amount_1",
+              unavailable,
+              6,
+              locale,
+            )}</strong
+          >
         </div>
       </div>
 
-      ${this._renderRange(position, rangeLabel, location, prices)}
+      ${this._renderRange(rangeLabel, location, prices)}
 
       <div class="details">
+        ${metricAvailable(feeValueEntity)
+          ? html`<div class="fee-total">
+              <span>${t("unclaimed_fees")}</span>
+              <strong>${feeValue}</strong>
+            </div>`
+          : nothing}
         <div>
           <span>${t("unclaimed_fees")} · ${token0}</span>
           <strong
-            >${formatState(position, "unclaimed_fee_amount_0", unavailable)}</strong
+            >${formatState(
+              position,
+              "unclaimed_fee_amount_0",
+              unavailable,
+              6,
+              locale,
+            )}</strong
           >
         </div>
         <div>
           <span>${t("unclaimed_fees")} · ${token1}</span>
           <strong
-            >${formatState(position, "unclaimed_fee_amount_1", unavailable)}</strong
+            >${formatState(
+              position,
+              "unclaimed_fee_amount_1",
+              unavailable,
+              6,
+              locale,
+            )}</strong
           >
         </div>
         <div>
-          <span>Return vs holding</span>
+          <span>${t("return_vs_holding")}</span>
           <strong>${returnVsHold}</strong>
         </div>
       </div>
@@ -283,7 +328,6 @@ export class UniswapV3PositionsCard extends LitElement {
   }
 
   private _renderRange(
-    position: PositionGroup,
     rangeLabel: string,
     location: number,
     prices: ReturnType<typeof displayPrices>,
@@ -295,6 +339,12 @@ export class UniswapV3PositionsCard extends LitElement {
     const current = prices
       ? this._formatPrice(prices.current, prices.unit)
       : unavailable;
+    const lowerDistance = prices
+      ? this._boundaryDistance(prices.lower, prices.current)
+      : undefined;
+    const upperDistance = prices
+      ? this._boundaryDistance(prices.upper, prices.current)
+      : undefined;
     return html`<section class="range" aria-label=${rangeLabel}>
       <div class="range-labels">
         <span>${t("lower_limit")}<strong>${lower}</strong></span>
@@ -316,15 +366,23 @@ export class UniswapV3PositionsCard extends LitElement {
         </div>
       </div>
       <div class="range-secondary">
-        <span
-          >${formatState(position, "distance_to_lower_boundary", unavailable, 2)} to
-          lower</span
-        >
+        <span>
+          ${t("lower_limit")}:
+          <strong
+            >${lowerDistance
+              ? `${lowerDistance.percentage} ${t(lowerDistance.direction)}`
+              : unavailable}</strong
+          >
+        </span>
         <strong>${t("current_price")}: ${current}</strong>
-        <span
-          >${formatState(position, "distance_to_upper_boundary", unavailable, 2)} to
-          upper</span
-        >
+        <span>
+          ${t("upper_limit")}:
+          <strong
+            >${upperDistance
+              ? `${upperDistance.percentage} ${t(upperDistance.direction)}`
+              : unavailable}</strong
+          >
+        </span>
       </div>
     </section>`;
   }
@@ -354,7 +412,7 @@ export class UniswapV3PositionsCard extends LitElement {
     return {
       stale,
       label: Number.isFinite(timestamp)
-        ? new Intl.DateTimeFormat(undefined, {
+        ? new Intl.DateTimeFormat(this.hass?.language, {
             dateStyle: "short",
             timeStyle: "short",
           }).format(timestamp)
@@ -381,9 +439,32 @@ export class UniswapV3PositionsCard extends LitElement {
   private _formatPrice(value: string, unit: string): string {
     const number = Number(value);
     if (!Number.isFinite(number)) return localize(this.hass?.language, "unavailable");
-    return `${new Intl.NumberFormat(undefined, {
+    return `${new Intl.NumberFormat(this.hass?.language, {
       maximumSignificantDigits: 8,
     }).format(number)} ${unit}`;
+  }
+
+  private _boundaryDistance(
+    boundaryValue: string,
+    currentValue: string,
+  ):
+    | {
+        percentage: string;
+        direction: "below_current_price" | "above_current_price";
+      }
+    | undefined {
+    const boundary = Number(boundaryValue);
+    const current = Number(currentValue);
+    if (!Number.isFinite(boundary) || !Number.isFinite(current) || current <= 0) {
+      return undefined;
+    }
+    return {
+      percentage:
+        new Intl.NumberFormat(this.hass?.language, {
+          maximumFractionDigits: 2,
+        }).format((Math.abs(boundary - current) / current) * 100) + "%",
+      direction: boundary < current ? "below_current_price" : "above_current_price",
+    };
   }
 
   private _validateConfig(config: CardConfig): void {
@@ -429,7 +510,10 @@ export class UniswapV3PositionsCard extends LitElement {
       font-size: 1.25rem;
     }
     .summary-metrics {
-      display: flex;
+      min-width: 0;
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
       color: var(--secondary-text-color);
       font-size: 0.78rem;
@@ -441,6 +525,7 @@ export class UniswapV3PositionsCard extends LitElement {
     .summary-metrics strong {
       color: var(--primary-text-color);
       font-size: 1rem;
+      overflow-wrap: anywhere;
     }
     .positions {
       display: grid;
@@ -508,6 +593,10 @@ export class UniswapV3PositionsCard extends LitElement {
       margin-top: 15px;
       align-items: flex-start;
     }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .headline-metrics > div,
     .details > div {
       min-width: 0;
@@ -525,6 +614,14 @@ export class UniswapV3PositionsCard extends LitElement {
     .details strong {
       overflow-wrap: anywhere;
       font-size: 0.82rem;
+    }
+    .details .fee-total {
+      grid-column: 1 / -1;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    .details .fee-total strong {
+      font-size: 1rem;
     }
     .range {
       margin-top: 18px;
@@ -579,11 +676,21 @@ export class UniswapV3PositionsCard extends LitElement {
       filter: drop-shadow(0 0 2px var(--card-background-color));
     }
     .range-secondary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: flex-start;
       font-size: 0.65rem;
     }
     .range-secondary span:last-child {
       text-align: right;
+    }
+    .range-secondary span {
+      display: grid;
+      gap: 2px;
+    }
+    .range-secondary span strong {
+      color: var(--primary-text-color);
+      font-size: 0.67rem;
     }
     .range-secondary strong {
       color: var(--primary-text-color);
@@ -658,7 +765,16 @@ export class UniswapV3PositionsCard extends LitElement {
     }
     @media (max-width: 600px) {
       .summary {
-        align-items: flex-start;
+        display: block;
+      }
+      .summary-metrics {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 18px;
+        margin-top: 14px;
+      }
+      .summary-metrics span {
+        text-align: left;
       }
       .positions {
         grid-template-columns: 1fr;
@@ -674,6 +790,9 @@ export class UniswapV3PositionsCard extends LitElement {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .headline-metrics > div:first-child {
+        grid-column: 1 / -1;
+      }
+      .details .fee-total {
         grid-column: 1 / -1;
       }
     }

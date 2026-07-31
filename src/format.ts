@@ -5,11 +5,12 @@ export function formatEntity(
   entity: HassEntity | undefined,
   unavailable: string,
   maximumFractionDigits = 2,
+  locale?: string,
 ): string {
   if (!metricAvailable(entity)) return unavailable;
   const numeric = Number(entity?.state);
   const state = Number.isFinite(numeric)
-    ? new Intl.NumberFormat(undefined, {
+    ? new Intl.NumberFormat(locale, {
         maximumFractionDigits,
       }).format(numeric)
     : String(entity?.state);
@@ -22,9 +23,10 @@ export function formatState(
   metricId: string,
   unavailable: string,
   maximumFractionDigits = 6,
+  locale?: string,
 ): string {
   const entity = metric(position, metricId);
-  return formatEntity(entity, unavailable, maximumFractionDigits);
+  return formatEntity(entity, unavailable, maximumFractionDigits, locale);
 }
 
 export interface DisplayPrices {
