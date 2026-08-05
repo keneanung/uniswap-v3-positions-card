@@ -1,52 +1,31 @@
-# Uniswap v3 Positions Card
+# DeFi Cards for Home Assistant
 
-A responsive Lovelace card that discovers entities from the
-[`uniswap_v3`](https://github.com/keneanung/home-assistant-uniswap-v3) integration
-and renders one section per NFT position. A dashboard needs one card instance;
-new positions do not require YAML changes.
+A HACS frontend bundle of independent, specialized cards for the
+[`defi_portfolio`](https://github.com/keneanung/home-assistant-defi-portfolio)
+integration. The bundle registers:
 
-> The card presents financial information, not financial advice. It never signs
-> or sends transactions.
+- `custom:uniswap-v3-positions-card`
+- `custom:aave-v3-position-card`
 
-## Features
+Each card is independently placeable. This bundle does not control or recreate a
+dashboard layout, and simple portfolio totals are best shown with standard Home
+Assistant cards.
 
-- Groups explicit `position_id` and `metric_id` metadata, not entity IDs.
-- Handles renamed IDs and uses registry device/config-entry associations when
-  Home Assistant exposes them.
-- Renders arbitrary token symbols and decimals without ETH/stablecoin assumptions.
-- Shows composition, fees, explicit price orientation, range location,
-  below/in/above-range text, boundary distances, and freshness.
-- Uses token symbols in amount labels, prioritizes combined fiat fees, and formats
-  numbers and timestamps using the Home Assistant language.
-- Uses Home Assistant themes, accessible text/icons/patterns, responsive layouts,
-  and English/German labels.
-- Opens Home Assistant's native entity details and history dialog when an
-  entity-backed value is clicked or activated with the keyboard.
-- Sorts by attention, status, value, fees, lifecycle age, or NFT ID.
-- Implements a presentation-only archive without deleting entities or history.
-- Includes a graphical editor and strict YAML validation.
-- Loads no remote JavaScript at runtime.
+## Breaking change
 
-## Installation
-
-### HACS
-
-1. Add this repository to HACS as a custom **Dashboard** repository.
-2. Install **Uniswap v3 Positions Card**.
-3. Refresh the browser. HACS normally registers
-   `/hacsfiles/uniswap-v3-positions-card/uniswap-v3-positions-card.js`.
-
-### Manual
-
-Copy `dist/uniswap-v3-positions-card.js` to
-`config/www/uniswap-v3-positions-card.js`. Add it under **Settings → Dashboards →
-Resources** as a JavaScript module:
+The HACS artifact is now `home-assistant-defi-cards.js`, built from the repository
+eventually named `home-assistant-defi-cards`. Remove the old Lovelace resource,
+install/upgrade the renamed Dashboard repository, and register:
 
 ```text
-/local/uniswap-v3-positions-card.js
+/hacsfiles/home-assistant-defi-cards/home-assistant-defi-cards.js
 ```
 
-## Configuration
+The Uniswap custom element name is unchanged, but discovery now requires the
+backend's stable `defi_portfolio` attributes. The old `uniswap_v3` integration is
+not discovered.
+
+## Uniswap v3 positions card
 
 ```yaml
 type: custom:uniswap-v3-positions-card
@@ -61,64 +40,36 @@ freshness_warning: 15m
 boundary_warning: 5
 ```
 
-All options except `type` are optional.
+It retains dynamic NFT discovery, lifecycle archive, arbitrary token metadata,
+fee/principal separation, explicit price orientation, range visualization,
+freshness, accessibility, native more-info actions, and sorting. It groups
+`protocol: uniswap_v3`, `resource_type: protocol_position`, and `resource_id`
+rather than parsing entity IDs.
 
-| Option                        | Values                                                                         | Default               |
-| ----------------------------- | ------------------------------------------------------------------------------ | --------------------- |
-| `device_id`                   | wallet device ID                                                               | any matching instance |
-| `config_entry_id`             | integration config entry ID                                                    | any matching instance |
-| `wallet_address` + `chain_id` | public wallet/chain selector                                                   | unset                 |
-| `archive_after`               | `12h`, `30d`, `8w`, etc.                                                       | `30d`                 |
-| `show_archive`                | `hidden`, `collapsed`, `expanded`                                              | `collapsed`           |
-| `sort_by`                     | `attention`, `status`, `value`, `fee_value`, `newest`, `oldest`, `position_id` | `attention`           |
-| `price_orientation`           | `auto`, `token_1_per_token_0`, `token_0_per_token_1`                           | `auto`                |
-| `view`                        | `compact`, `detailed`                                                          | `compact`             |
-| `freshness_warning`           | duration                                                                       | `15m`                 |
-| `boundary_warning`            | percentage                                                                     | `5`                   |
-| `show_aggregate_header`       | boolean                                                                        | `true`                |
+## Aave v3 position card
 
-`auto` preserves the integration's token1-per-token0 orientation. It never guesses
-that a symbol is a stablecoin. Select the reverse orientation explicitly.
+```yaml
+type: custom:aave-v3-position-card
+config_entry_id: YOUR_CONFIG_ENTRY_ID
+title: Lending position
+show_reserves: true
+```
 
-## Dynamic discovery
+The focused Aave card shows health factor with explicit healthy/below-target/
+warning/liquidation-risk presentation, the backend warning and target, collateral,
+debt, net value, current LTV, liquidation threshold, supply/borrow/net APY, and
+per-reserve supplied/borrowed assets. Infinite no-debt health factor is shown as
+`∞`; unavailable inputs and partial protocol errors are shown instead of guessed.
 
-On each Home Assistant state update, the card finds entities marked
-`integration_domain: uniswap_v3`, applies the configured selector, and groups by
-chain, manager, and position ID. Newly created entities appear automatically.
-Disabled or missing optional entities are ignored safely.
+Both cards accept `device_id`, `config_entry_id`, or `wallet_address` plus
+`chain_id` selectors. Disabled entities are ignored. Renamed entity IDs work
+because discovery uses attributes and registry associations.
 
-Every entity-backed value targets its own entity. For example, clicking a token's
-unclaimed fee opens that fee sensor, while clicking position value, current price,
-or a boundary opens the corresponding sensor. Values computed only as card
-fallbacks are plain text because no Home Assistant entity exists for them.
+## Shared frontend infrastructure
 
-## Archive behavior
-
-Active and unknown positions stay in the main view. Closed, transferred, and
-burned positions enter the presentation archive. The card uses only `closed_at`,
-`transferred_at`, or `burned_at` supplied by the integration. Without a reliable
-timestamp it never age-hides a position. “Show archived positions” reveals every
-retained archive item. No entity, registry record, or Recorder history is changed.
-
-## Range display and accessibility
-
-The range marker clamps visually at an edge for out-of-range values while
-preserving explicit `below range` or `above range` text. Pattern, icon, label, and
-border style accompany color. Boundary percentages use current price as their
-denominator and explicitly say whether each boundary is above or below it. Theme
-variables supply light and dark mode colors.
-
-## Troubleshooting
-
-- **No positions:** verify integration metadata; select `config_entry_id` when
-  multiple wallets exist.
-- **Unavailable values:** fiat valuation appears when the integration has explicit
-  address-keyed Home Assistant price entities configured. Missing token sources
-  affect only dependent fiat values. Return versus holding appears only while the
-  integration has a complete supported baseline and event scan.
-- **Old frontend after upgrade:** clear the browser cache or reload the resource.
-- **Renamed entity:** renames work through stable attributes; ensure the entity is
-  not disabled.
+`src/discovery.ts`, `src/types.ts`, and `src/format.ts` provide common selection,
+protocol-resource grouping, availability, types, and locale-aware formatting.
+Uniswap-specific archive/sort/rendering remains separate from the Aave component.
 
 ## Development
 
@@ -127,12 +78,12 @@ npm ci
 npm run check
 npm run lint
 npm test
+npm run format:check
 npm run build
 npm audit
 ```
 
-Maintainable source is in `src/`; the single-file HACS artifact is
-`dist/uniswap-v3-positions-card.js`.
+The production HACS artifact is `dist/home-assistant-defi-cards.js`.
 
 ## License
 
