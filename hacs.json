@@ -1,5 +1,5 @@
 {
-  "name": "Uniswap v3 Positions Card",
-  "filename": "uniswap-v3-positions-card.js",
+  "name": "DeFi Cards",
+  "filename": "home-assistant-defi-cards.js",
   "render_readme": true
 }

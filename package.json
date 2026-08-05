@@ -1,11 +1,11 @@
 {
-  "name": "uniswap-v3-positions-card",
-  "version": "0.4.0",
-  "description": "Dynamic Home Assistant card for generic Uniswap v3 positions",
+  "name": "home-assistant-defi-cards",
+  "version": "1.0.0",
+  "description": "Independent Home Assistant cards for DeFi Portfolio protocols",
   "type": "module",
-  "main": "dist/uniswap-v3-positions-card.js",
+  "main": "dist/home-assistant-defi-cards.js",
   "files": [
-    "dist/uniswap-v3-positions-card.js"
+    "dist/home-assistant-defi-cards.js"
   ],
   "scripts": {
     "build": "vite build",

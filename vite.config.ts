@@ -5,7 +5,7 @@ export default defineConfig({
     lib: {
       entry: "src/index.ts",
       formats: ["es"],
-      fileName: () => "uniswap-v3-positions-card.js",
+      fileName: () => "home-assistant-defi-cards.js",
     },
     sourcemap: true,
     minify: "esbuild",

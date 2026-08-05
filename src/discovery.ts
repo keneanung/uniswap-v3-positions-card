@@ -1,25 +1,29 @@
 import type {
+  AaveCardConfig,
   CardConfig,
   DiscoveryResult,
   HassEntity,
   HomeAssistantLike,
   PositionGroup,
+  ProtocolResources,
 } from "./types";
 
-const DOMAIN = "uniswap_v3";
+const DOMAIN = "defi_portfolio";
 
 function registryEntry(hass: HomeAssistantLike, entityId: string) {
   return hass.entities?.[entityId];
 }
 
-function matchesSelection(
+export function matchesSelection(
   hass: HomeAssistantLike,
   entity: HassEntity,
-  config: CardConfig,
+  config: CardConfig | AaveCardConfig,
+  protocol = "uniswap_v3",
 ): boolean {
   const attrs = entity.attributes;
   const registry = registryEntry(hass, entity.entity_id);
   if (attrs.integration_domain !== DOMAIN) return false;
+  if (attrs.protocol !== protocol) return false;
   if (registry?.platform && registry.platform !== DOMAIN) return false;
   if (config.device_id && registry?.device_id !== config.device_id) return false;
   if (
@@ -55,7 +59,7 @@ function mergeMetadata(
 
 export function discoverEntities(
   hass: HomeAssistantLike,
-  config: CardConfig,
+  config: CardConfig | AaveCardConfig,
 ): DiscoveryResult {
   const groups = new Map<string, PositionGroup>();
   const aggregates = new Map<string, HassEntity>();
@@ -67,7 +71,11 @@ export function discoverEntities(
     if (registry?.disabled_by) continue;
     matchingEntityCount += 1;
     const metricId = String(entity.attributes.metric_id);
-    const positionId = entity.attributes.position_id;
+    if (entity.attributes.resource_type !== "protocol_position") {
+      aggregates.set(metricId, entity);
+      continue;
+    }
+    const positionId = entity.attributes.resource_id;
     if (positionId === undefined || positionId === null) {
       aggregates.set(metricId, entity);
       continue;
@@ -111,6 +119,39 @@ export function discoverEntities(
     aggregates,
     matchingEntityCount,
   };
+}
+
+export function discoverProtocolResources(
+  hass: HomeAssistantLike,
+  config: CardConfig | AaveCardConfig,
+  protocol: string,
+): ProtocolResources {
+  const summaries = new Map<string, HassEntity>();
+  const resources = new Map<string, Map<string, HassEntity>>();
+  const resourceAttributes = new Map<string, Record<string, unknown>>();
+  let matchingEntityCount = 0;
+  for (const entity of Object.values(hass.states)) {
+    if (!matchesSelection(hass, entity, config, protocol)) continue;
+    const registry = registryEntry(hass, entity.entity_id);
+    if (registry?.disabled_by) continue;
+    matchingEntityCount += 1;
+    const metricId = String(entity.attributes.metric_id);
+    const resourceType = String(entity.attributes.resource_type ?? "");
+    const resourceId = String(entity.attributes.resource_id ?? "wallet");
+    if (resourceType === "protocol_summary") {
+      summaries.set(metricId, entity);
+      continue;
+    }
+    let metrics = resources.get(resourceId);
+    if (!metrics) {
+      metrics = new Map();
+      resources.set(resourceId, metrics);
+      resourceAttributes.set(resourceId, {});
+    }
+    metrics.set(metricId, entity);
+    mergeMetadata(resourceAttributes.get(resourceId)!, entity.attributes);
+  }
+  return { summaries, resources, resourceAttributes, matchingEntityCount };
 }
 
 export function metric(

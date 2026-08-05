@@ -11,12 +11,16 @@ export function entity(
     entity_id: entityId,
     state,
     attributes: {
-      integration_domain: "uniswap_v3",
+      integration_domain: "defi_portfolio",
+      protocol: "uniswap_v3",
       metric_id: metricId,
       config_entry_id: "entry-1",
       chain_id: 42161,
       wallet_address: "0x1111111111111111111111111111111111111111",
       position_manager_address: "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+      resource_type:
+        positionId === undefined ? "protocol_summary" : "protocol_position",
+      resource_id: positionId ?? "wallet",
       ...(positionId === undefined ? {} : { position_id: positionId }),
       token_0_symbol: "ARBX",
       token_0_decimals: 7,

@@ -25,6 +25,16 @@ export interface CardConfig {
   boundary_warning?: number;
 }
 
+export interface AaveCardConfig {
+  type: "custom:aave-v3-position-card";
+  device_id?: string;
+  config_entry_id?: string;
+  wallet_address?: string;
+  chain_id?: number;
+  title?: string;
+  show_reserves?: boolean;
+}
+
 export interface HassEntity {
   entity_id: string;
   state: string;
@@ -63,5 +73,12 @@ export interface PositionGroup {
 export interface DiscoveryResult {
   positions: PositionGroup[];
   aggregates: Map<string, HassEntity>;
+  matchingEntityCount: number;
+}
+
+export interface ProtocolResources {
+  summaries: Map<string, HassEntity>;
+  resources: Map<string, Map<string, HassEntity>>;
+  resourceAttributes: Map<string, Record<string, unknown>>;
   matchingEntityCount: number;
 }

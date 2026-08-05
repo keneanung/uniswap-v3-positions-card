@@ -48,7 +48,7 @@ describe("dynamic discovery", () => {
     const home = hass({ [state.entity_id]: state });
     home.entities = {
       [state.entity_id]: {
-        platform: "uniswap_v3",
+        platform: "defi_portfolio",
         config_entry_id: "entry-1",
         disabled_by: "user",
       },
