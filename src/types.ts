@@ -35,6 +35,16 @@ export interface AaveCardConfig {
   show_reserves?: boolean;
 }
 
+export interface WalletCardConfig {
+  type: "custom:defi-wallet-card";
+  device_id?: string;
+  config_entry_id?: string;
+  wallet_address?: string;
+  chain_id?: number;
+  title?: string;
+  show_zero_balances?: boolean;
+}
+
 export interface HassEntity {
   entity_id: string;
   state: string;

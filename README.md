@@ -6,6 +6,7 @@ integration. The bundle registers:
 
 - `custom:uniswap-v3-positions-card`
 - `custom:aave-v3-position-card`
+- `custom:defi-wallet-card`
 
 Each card is independently placeable. This bundle does not control or recreate a
 dashboard layout, and simple portfolio totals are best shown with standard Home
@@ -61,7 +62,23 @@ debt, net value, current LTV, liquidation threshold, supply/borrow/net APY, and
 per-reserve supplied/borrowed assets. Infinite no-debt health factor is shown as
 `∞`; unavailable inputs and partial protocol errors are shown instead of guessed.
 
-Both cards accept `device_id`, `config_entry_id`, or `wallet_address` plus
+## Wallet card
+
+```yaml
+type: custom:defi-wallet-card
+config_entry_id: YOUR_CONFIG_ENTRY_ID
+title: Wallet
+show_zero_balances: false
+```
+
+The wallet card discovers `protocol: wallet` assets and displays the native
+currency and known ERC-20 balances with their configured fiat valuations. Native
+currency is shown first, valued tokens are ordered by value, unavailable prices
+are explicit, and zero balances are hidden by default. It does not claim to
+discover arbitrary ERC-20 holdings; the backend's explicit and protocol-known
+token universe remains authoritative.
+
+All cards accept `device_id`, `config_entry_id`, or `wallet_address` plus
 `chain_id` selectors. Disabled entities are ignored. Renamed entity IDs work
 because discovery uses attributes and registry associations.
 
@@ -69,7 +86,8 @@ because discovery uses attributes and registry associations.
 
 `src/discovery.ts`, `src/types.ts`, and `src/format.ts` provide common selection,
 protocol-resource grouping, availability, types, and locale-aware formatting.
-Uniswap-specific archive/sort/rendering remains separate from the Aave component.
+Protocol-specific rendering remains in separate Uniswap, Aave, and wallet
+components.
 
 ## Development
 

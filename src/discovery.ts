@@ -6,6 +6,7 @@ import type {
   HomeAssistantLike,
   PositionGroup,
   ProtocolResources,
+  WalletCardConfig,
 } from "./types";
 
 const DOMAIN = "defi_portfolio";
@@ -17,7 +18,7 @@ function registryEntry(hass: HomeAssistantLike, entityId: string) {
 export function matchesSelection(
   hass: HomeAssistantLike,
   entity: HassEntity,
-  config: CardConfig | AaveCardConfig,
+  config: CardConfig | AaveCardConfig | WalletCardConfig,
   protocol = "uniswap_v3",
 ): boolean {
   const attrs = entity.attributes;
@@ -59,7 +60,7 @@ function mergeMetadata(
 
 export function discoverEntities(
   hass: HomeAssistantLike,
-  config: CardConfig | AaveCardConfig,
+  config: CardConfig | AaveCardConfig | WalletCardConfig,
 ): DiscoveryResult {
   const groups = new Map<string, PositionGroup>();
   const aggregates = new Map<string, HassEntity>();
@@ -123,7 +124,7 @@ export function discoverEntities(
 
 export function discoverProtocolResources(
   hass: HomeAssistantLike,
-  config: CardConfig | AaveCardConfig,
+  config: CardConfig | AaveCardConfig | WalletCardConfig,
   protocol: string,
 ): ProtocolResources {
   const summaries = new Map<string, HassEntity>();
